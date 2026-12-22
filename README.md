@@ -19,3 +19,5 @@ Pass plain text in each field. The class encodes it once and renders the label a
 ## Checks
 
 Run `npm ci` and `npm test` with Node 22. CI also downports the source to 7.02 and runs the tests again. These tests run on the ABAP transpiler. Activation on SAP and rendering in email clients remain to be verified.
+
+[Version history, public API and upgrade policy](CHANGELOG.md)
