@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+Add chainable report components, responsive inline styles and full-page output.
+
 ## 0.1.0
 
 An HTML report template with encoded fields, optional content and inline table styles.
