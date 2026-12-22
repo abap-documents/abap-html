@@ -2,6 +2,7 @@ CLASS ltcl_report DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHOR
   PRIVATE SECTION.
     METHODS text_only FOR TESTING.
     METHODS rows_in_order FOR TESTING.
+    METHODS compose FOR TESTING.
     METHODS minimal FOR TESTING.
 ENDCLASS.
 
@@ -20,6 +21,16 @@ CLASS ltcl_report IMPLEMENTATION.
         title = `Dispatch` rows = VALUE #( ( label = `From` value = `Hamburg` )
                                            ( label = `To` value = `Köln` ) ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( html CP `*<table*>*From*Hamburg*</tr><tr>*To*Köln*</table>*` ) ).
+  ENDMETHOD.
+
+  METHOD compose.
+    DATA(mail) = zabapdoc_cl_adoc_html=>create( `ocean` ).
+    mail->heading( `A & B` )->paragraph( text = `hidden` enabled = abap_false )->image( alt = `Logo` cid = `logo1` ).
+    mail->grid( columns = VALUE #( ( `Product` ) ) cells = VALUE #( ( VALUE string_table( ( `<pump>` ) ) ) ) ).
+    mail->button( text = `Open` href = `https://example.org` )->button( text = `Blocked` href = `data:text/plain,x` ).
+    DATA(page) = mail->render( abap_true ).
+    cl_abap_unit_assert=>assert_true( xsdbool( page CS `A &amp; B` AND page CS `&lt;pump&gt;` AND page CS `cid:logo1`
+      AND page CS `https://example.org` AND page NS `data:text` AND page NS `hidden` ) ).
   ENDMETHOD.
 
   METHOD minimal.

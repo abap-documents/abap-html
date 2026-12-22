@@ -21,3 +21,14 @@ Pass plain text in each field. The class encodes it once and renders the label a
 Run `npm ci` and `npm test` with Node 22. CI also downports the source to 7.02 and runs the tests again. These tests run on the ABAP transpiler. Activation on SAP and rendering in email clients remain to be verified.
 
 [Version history, public API and upgrade policy](CHANGELOG.md)
+
+## Compose a message
+
+```abap
+DATA(mail) = zabapdoc_cl_adoc_html=>create( `ocean` ).
+mail->heading( `Order ready` )->paragraph( `Collect at Dock 4` ).
+mail->button( text = `Order details` href = `https://example.org/orders` ).
+DATA(page) = mail->render( full = abap_true ).
+```
+
+Use grid for arbitrary columns and rows, paragraph with enabled for conditions and image for a CID attachment. Supply approved HTTPS destinations and add the referenced MIME parts in your mail adapter. Pass resolved text blocks as plain text. The original report API remains available.
