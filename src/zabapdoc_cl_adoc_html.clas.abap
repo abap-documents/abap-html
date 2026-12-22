@@ -1,6 +1,11 @@
 CLASS zabapdoc_cl_adoc_html DEFINITION
   PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
+    "! Add resolved plain text or one paragraph per line.
+    METHODS text_lines IMPORTING text TYPE string RETURNING VALUE(result) TYPE REF TO zabapdoc_cl_adoc_html.
+    "! Embed a generated SVG as base64 for browser reports. Use CID images for email.
+    METHODS chart IMPORTING alt TYPE string base64 TYPE string RETURNING VALUE(result) TYPE REF TO zabapdoc_cl_adoc_html.
+
     TYPES:
       BEGIN OF ty_s_row,
         label TYPE string,
@@ -127,5 +132,23 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
       result = result && `<p style="font-size:14px;color:#536273">` && encode( footer ) && `</p>`.
     ENDIF.
     result = result && `</div>`.
+  ENDMETHOD.
+
+  METHOD text_lines.
+    DATA parts TYPE string_table.
+    SPLIT text AT |\n| INTO TABLE parts.
+    LOOP AT parts INTO DATA(part).
+      paragraph( part ).
+    ENDLOOP.
+    result = me.
+  ENDMETHOD.
+  METHOD chart.
+    result = me.
+    IF alt IS INITIAL OR base64 IS INITIAL OR strlen( base64 ) > 2000000
+       OR base64 CN `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=`.
+      RETURN.
+    ENDIF.
+    body = body && `<img style="max-width:100%;height:auto" alt="` && encode( alt )
+         && `" src="data:image/svg+xml;base64,` && base64 && `">`.
   ENDMETHOD.
 ENDCLASS.
