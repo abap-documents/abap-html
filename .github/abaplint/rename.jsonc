@@ -1,0 +1,55 @@
+{
+    // Namespace rename - the prefix swap a consumer makes when it takes the
+    // classes into a namespace of its own: zabapdoc_<type>_adoc_ becomes
+    // <prefix>_<type>_ (zabapdoc_cl_adoc_chart_axis -> znamespace_cl_chart_axis).
+    // The placeholder "znamespace_" is the longest prefix allowed (a customer
+    // name of 10 characters, or a registered namespace of 10 with both
+    // slashes). Every name here has at most 29 characters, so a renamed one has
+    // at most 29 - 17 + 14 = 26. A table keeps its whole name behind the prefix
+    // (zabapdoc_ -> znamespace_).
+    "global": {
+      "files": "/../../src/**/*.*"
+    },
+    "dependencies": [
+      {
+        "url": "https://github.com/abapedia/steampunk-2305-api-intersect-702",
+        "files": "/src/**/*.*"
+      }
+    ],
+    "rename": {
+      "output": "output",
+      "patterns": [
+        {
+          "type": "CLAS|INTF",
+          "oldName": "^zabapdoc_(cl|if|cx)_adoc_(.*)$",
+          "newName": "znamespace_$1_$2"
+        },
+        {
+          "type": "TABL",
+          "oldName": "^zabapdoc_(.*)$",
+          "newName": "znamespace_$1"
+        }
+      ]
+    },
+    "syntax": {
+      "version": "v750",
+      "errorNamespace": "."
+    },
+    "rules": {
+      "allowed_object_types": {
+        "allowed": ["CLAS", "DEVC", "INTF", "TABL"]
+      },
+      "allowed_object_naming": true,
+      "begin_end_names": true,
+      "check_ddic": true,
+      "check_include": true,
+      "check_syntax": true,
+      "global_class": true,
+      "implement_methods": true,
+      "method_implemented_twice": true,
+      "parser_error": true,
+      "superclass_final": true,
+      "unknown_types": true,
+      "xml_consistency": true
+    }
+  }
