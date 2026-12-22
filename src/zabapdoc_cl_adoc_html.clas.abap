@@ -6,7 +6,7 @@ CLASS zabapdoc_cl_adoc_html DEFINITION
         label TYPE string,
         value TYPE string,
       END OF ty_s_row.
-    TYPES ty_t_rows TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+    TYPES ty_t_rows TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
     "! A self-contained fragment for a report or the HTML body of an email.
     CLASS-METHODS report
@@ -37,6 +37,7 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD report.
+      DATA row LIKE LINE OF rows.
     result = `<div style="font:16px/1.5 Arial,sans-serif;color:#202936;max-width:640px">`
           && `<h1 style="font-size:24px;color:#963742">` && encode( title ) && `</h1>`.
     IF introduction IS NOT INITIAL.
@@ -44,7 +45,7 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
     ENDIF.
     IF rows IS NOT INITIAL.
       result = result && `<table style="border-collapse:collapse;width:100%">`.
-      LOOP AT rows INTO DATA(row).
+      LOOP AT rows INTO row.
         result = result && `<tr><th scope="row" style="text-align:left;padding:8px;background:#f6f2f2">`
               && encode( row-label ) && `</th><td style="padding:8px;text-align:right">`
               && encode( row-value ) && `</td></tr>`.
