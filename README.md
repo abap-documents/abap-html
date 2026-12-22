@@ -32,3 +32,9 @@ DATA(page) = mail->render( full = abap_true ).
 ```
 
 Use grid for arbitrary columns and rows, paragraph with enabled for conditions and image for a CID attachment. Supply approved HTTPS destinations and add the referenced MIME parts in your mail adapter. Pass resolved text blocks as plain text. The original report API remains available.
+
+## 0.3.0
+
+Compose resolved text and responsive charts without installing additional dependencies.
+
+Use `text_lines( block->to_text( ) )` for resolved text blocks. Pass the base64 encoding of a UTF-8 SVG from abap-chart to `chart`. Only use trusted generated SVG. Mail clients may discard data URIs. Prefer `image` with an application-supplied CID attachment for mail.

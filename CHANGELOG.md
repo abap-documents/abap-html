@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+Compose resolved text and responsive charts without installing additional dependencies.
+
 ## 0.2.0
 
 Add chainable report components, responsive inline styles and full-page output.

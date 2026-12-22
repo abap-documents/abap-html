@@ -38,3 +38,18 @@ CLASS ltcl_report IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( html CS `Ready</h1></div>` AND html NS `<table` ) ).
   ENDMETHOD.
 ENDCLASS.
+
+CLASS ltcl_compose DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
+  PRIVATE SECTION.
+    METHODS compose FOR TESTING.
+ENDCLASS.
+CLASS ltcl_compose IMPLEMENTATION.
+  METHOD compose.
+    DATA(h) = zabapdoc_cl_adoc_html=>create( ).
+    h->text_lines( |A & B\nC| )->chart( alt = `Net` base64 = `PHN2Zy8+` ).
+    DATA(s) = h->render( ).
+    cl_abap_unit_assert=>assert_char_cp( act = s exp = `*A &amp; B*</p><p>C*data:image/svg+xml;base64,PHN2Zy8+*` ).
+    h->chart( alt = `Reject` base64 = `" bad` ).
+    cl_abap_unit_assert=>assert_equals( act = h->render( ) exp = s ).
+  ENDMETHOD.
+ENDCLASS.
