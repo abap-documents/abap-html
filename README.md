@@ -10,7 +10,7 @@ DATA(html) = zabapdoc_cl_adoc_html=>report(
     title = `Dispatch 80004711`
     introduction = `Your order has shipped.`
     rows = VALUE #( ( label = `From` value = `Hamburg` )
-                    ( label = `To`   value = `Köln` ) )
+                    ( label = `To`   value = `Cologne` ) )
     footer = `ACME GmbH` ).
 ```
 

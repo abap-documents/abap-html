@@ -19,8 +19,8 @@ CLASS ltcl_report IMPLEMENTATION.
   METHOD rows_in_order.
     DATA(html) = zabapdoc_cl_adoc_html=>report(
         title = `Dispatch` rows = VALUE #( ( label = `From` value = `Hamburg` )
-                                           ( label = `To` value = `Köln` ) ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( html CP `*<table*>*From*Hamburg*</tr><tr>*To*Köln*</table>*` ) ).
+                                           ( label = `To` value = `Cologne` ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( html CP `*<table*>*From*Hamburg*</tr><tr>*To*Cologne*</table>*` ) ).
   ENDMETHOD.
 
   METHOD compose.
