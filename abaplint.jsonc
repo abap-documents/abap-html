@@ -316,12 +316,30 @@
     "7bit_ascii": {
       "exclude": ["testclasses"]
     },
-    // left off - the names of parameters, attributes and variables have no
-    // prefix here, and those of the public methods and types are the API
-    "class_attribute_names": false,
-    "local_variable_names": false,
-    "method_parameter_names": false,
-    "no_prefixes": false,
+    // the names have no prefix here, except ty_ for a type: these rules
+    // forbid the prefixes they ask for by default
+    "class_attribute_names": {
+      "patternKind": "forbidden",
+      "statics": "^G._",
+      "instance": "^M._",
+      "constants": "^G?C_"
+    },
+    "local_variable_names": {
+      "patternKind": "forbidden",
+      "expectedData": "^L._",
+      "expectedConstant": "^LC_",
+      "expectedFS": "^<L._"
+    },
+    "method_parameter_names": {
+      "patternKind": "forbidden",
+      "importing": "^I._",
+      "returning": "^R._",
+      "changing": "^C._",
+      "exporting": "^E._"
+    },
+    "no_prefixes": {
+      "types": ""
+    },
     // left off - LOOP ... INTO DATA( ) is the form used everywhere
     "no_inline_in_optional_branches": false,
     // left off - short calls stay on one line, line_length limits them
