@@ -8,35 +8,68 @@ ENDCLASS.
 
 CLASS ltcl_report IMPLEMENTATION.
   METHOD text_only.
-    DATA(html) = zabapdoc_cl_adoc_html=>report(
+    DATA temp1 TYPE zabapdoc_cl_adoc_html=>ty_t_rows.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA html TYPE string.
+    DATA temp3 TYPE xsdboolean.
+    CLEAR temp1.
+    temp2-label = `O'Neil`.
+    temp2-value = `</td>€`.
+    INSERT temp2 INTO TABLE temp1.
+    html = zabapdoc_cl_adoc_html=>report(
         title = `A & B` introduction = `<img>` footer = `"Order"`
-        rows = VALUE #( ( label = `O'Neil` value = `</td>€` ) ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( html CS `A &amp; B` AND html CS `&lt;img&gt;`
-        AND html CS `&quot;Order&quot;` AND html CS `O&#39;Neil` AND html CS `&lt;/td&gt;€`
-        AND html NS `<img>` ) ).
+        rows = temp1 ).
+    temp3 = boolc( html CS `A &amp; B` AND html CS `&lt;img&gt;`
+AND html CS `&quot;Order&quot;` AND html CS `O&#39;Neil` AND html CS `&lt;/td&gt;€`
+AND html NS `<img>` ).
+    cl_abap_unit_assert=>assert_true( temp3 ).
   ENDMETHOD.
 
   METHOD rows_in_order.
+    DATA temp3 TYPE zabapdoc_cl_adoc_html=>ty_t_rows.
+    DATA temp4 LIKE LINE OF temp3.
+    CLEAR temp3.
+    temp4-label = `From`.
+    temp4-value = `Hamburg`.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-label = `To`.
+    temp4-value = `Cologne`.
+    INSERT temp4 INTO TABLE temp3.
     cl_abap_unit_assert=>assert_char_cp(
         act = zabapdoc_cl_adoc_html=>report( title = `Dispatch`
-                                             rows  = VALUE #( ( label = `From` value = `Hamburg` )
-                                                              ( label = `To` value = `Cologne` ) ) )
+                                             rows  = temp3 )
         exp = `*<table*>*From*Hamburg*</tr><tr>*To*Cologne*</table>*` ).
   ENDMETHOD.
 
   METHOD compose.
-    DATA(mail) = zabapdoc_cl_adoc_html=>create( `ocean` ).
+    DATA mail TYPE REF TO zabapdoc_cl_adoc_html.
+    DATA temp5 TYPE string_table.
+    DATA temp1 TYPE zabapdoc_cl_adoc_html=>ty_cells.
+    DATA temp2 TYPE string_table.
+    DATA page TYPE string.
+    DATA temp4 TYPE xsdboolean.
+    mail = zabapdoc_cl_adoc_html=>create( `ocean` ).
     mail->heading( `A & B` )->paragraph( text = `hidden` enabled = abap_false )->image( alt = `Logo` cid = `logo1` ).
-    mail->grid( columns = VALUE #( ( `Product` ) ) cells = VALUE #( ( VALUE string_table( ( `<pump>` ) ) ) ) ).
+    CLEAR temp5.
+    INSERT `Product` INTO TABLE temp5.
+    CLEAR temp1.
+    CLEAR temp2.
+    INSERT `<pump>` INTO TABLE temp2.
+    INSERT temp2 INTO TABLE temp1.
+    mail->grid( columns = temp5 cells = temp1 ).
     mail->button( text = `Open` href = `https://example.org` )->button( text = `Blocked` href = `data:text/plain,x` ).
-    DATA(page) = mail->render( abap_true ).
-    cl_abap_unit_assert=>assert_true( xsdbool( page CS `A &amp; B` AND page CS `&lt;pump&gt;` AND page CS `cid:logo1`
-      AND page CS `https://example.org` AND page NS `data:text` AND page NS `hidden` ) ).
+    page = mail->render( abap_true ).
+    temp4 = boolc( page CS `A &amp; B` AND page CS `&lt;pump&gt;` AND page CS `cid:logo1`
+AND page CS `https://example.org` AND page NS `data:text` AND page NS `hidden` ).
+    cl_abap_unit_assert=>assert_true( temp4 ).
   ENDMETHOD.
 
   METHOD minimal.
-    DATA(html) = zabapdoc_cl_adoc_html=>report( `Ready` ).
-    cl_abap_unit_assert=>assert_true( xsdbool( html CS `Ready</h1></div>` AND html NS `<table` ) ).
+    DATA html TYPE string.
+    DATA temp5 TYPE xsdboolean.
+    html = zabapdoc_cl_adoc_html=>report( `Ready` ).
+    temp5 = boolc( html CS `Ready</h1></div>` AND html NS `<table` ).
+    cl_abap_unit_assert=>assert_true( temp5 ).
   ENDMETHOD.
 ENDCLASS.
 
@@ -88,11 +121,12 @@ CLASS ltcl_compose IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD attributes_encoded.
+    DATA page TYPE string.
     " no value closes its attribute or its element, and an ampersand is encoded once
     html->button( text = `<b>Go</b>` href = `https://example.org/?a=1&b="onclick='x'` ).
     html->image( alt = `"><script>` cid = `a-b_c.d@e1` ).
     html->chart( alt = `" onerror="x` base64 = `PHN2Zy8+` ).
-    DATA(page) = html->render( ).
+    page = html->render( ).
     cl_abap_unit_assert=>assert_char_cp(
         act = page
         exp = `*href="https://example.org/?a=1&amp;b=&quot;onclick=&##39;x&##39;">&lt;b&gt;Go&lt;/b&gt;</a>*` ).
@@ -103,8 +137,17 @@ CLASS ltcl_compose IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD link_needs_https.
-    LOOP AT VALUE string_table( ( `` ) ( `https://` ) ( `http://example.org` ) ( `javascript:x` )
-                                ( ` https://example.org` ) ) INTO DATA(href).
+    DATA temp3 TYPE string_table.
+    DATA temp7 LIKE temp3.
+    DATA href LIKE LINE OF temp7.
+    CLEAR temp3.
+    INSERT `` INTO TABLE temp3.
+    INSERT `https://` INTO TABLE temp3.
+    INSERT `http://example.org` INTO TABLE temp3.
+    INSERT `javascript:x` INTO TABLE temp3.
+    INSERT ` https://example.org` INTO TABLE temp3.
+    temp7 = temp3.
+    LOOP AT temp7 INTO href.
       html = zabapdoc_cl_adoc_html=>create( )->button( text = `A & B` href = href ).
       cl_abap_unit_assert=>assert_char_cp( act = html->render( ) exp = `*">A &amp; B</div>` msg = href ).
     ENDLOOP.
@@ -122,10 +165,13 @@ CLASS ltcl_compose IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD full_page.
+    DATA page TYPE string.
+    DATA temp6 TYPE xsdboolean.
     html->paragraph( `A` ).
-    DATA(page) = html->render( abap_true ).
+    page = html->render( abap_true ).
     cl_abap_unit_assert=>assert_char_cp( act = page
                                          exp = `<!doctype html><html>*<body><div*<p>A</p></div></body></html>` ).
-    cl_abap_unit_assert=>assert_true( xsdbool( page CS html->render( ) ) ).
+    temp6 = boolc( page CS html->render( ) ).
+    cl_abap_unit_assert=>assert_true( temp6 ).
   ENDMETHOD.
 ENDCLASS.
