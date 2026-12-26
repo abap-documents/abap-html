@@ -1,22 +1,32 @@
 {
+  "name": "abap-html",
+  "description": "HTML emails, reports and business documents in plain ABAP",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abap-documents/abap-html.git"
+  },
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/abap-documents/abap-html/issues"
+  },
+  "homepage": "https://github.com/abap-documents/abap-html",
   "scripts": {
     "cleanup": "rm -rf .github/abaplint/output",
     "downport": "adoc-prepare && abaplint --fix .github/abaplint/abap_702.jsonc",
     "auto_transpile": "adoc-prepare && adoc-transpile",
     "unit": "node node/output/index.mjs",
+    "rename": "abaplint .github/abaplint/rename.jsonc --rename",
     "lint": "abaplint ./abaplint.jsonc",
     "lint:cloud": "abaplint .github/abaplint/abap_cloud.jsonc",
-    "check": "adoc-deps && adoc-prepare && npm run lint && npm run lint:cloud",
+    "check": "adoc-deps && adoc-prepare && npm run lint && npm run lint:cloud && npm run rename",
     "test": "npm run check && npm run auto_transpile && npm run unit"
   },
   "devDependencies": {
     "@abap-documents/tools": "github:abap-documents/.github#d39d623b6e4fa688472fe94616d9f2bbe1b0b17c",
-    "@abaplint/cli": "^2.120.149",
-    "@abaplint/database-sqlite": "^2.14.12",
-    "@abaplint/runtime": "^2.14.15",
-    "@abaplint/transpiler-cli": "^2.14.15"
+    "@abaplint/cli": "^2.120.154",
+    "@abaplint/database-sqlite": "^2.14.35",
+    "@abaplint/runtime": "^2.15.6",
+    "@abaplint/transpiler-cli": "^2.15.6"
   },
-  "private": true,
-  "name": "abap-html",
-  "license": "MIT"
+  "private": true
 }

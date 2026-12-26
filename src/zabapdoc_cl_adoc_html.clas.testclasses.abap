@@ -17,10 +17,11 @@ CLASS ltcl_report IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD rows_in_order.
-    DATA(html) = zabapdoc_cl_adoc_html=>report(
-        title = `Dispatch` rows = VALUE #( ( label = `From` value = `Hamburg` )
-                                           ( label = `To` value = `Cologne` ) ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( html CP `*<table*>*From*Hamburg*</tr><tr>*To*Cologne*</table>*` ) ).
+    cl_abap_unit_assert=>assert_char_cp(
+        act = zabapdoc_cl_adoc_html=>report( title = `Dispatch`
+                                             rows  = VALUE #( ( label = `From` value = `Hamburg` )
+                                                              ( label = `To` value = `Cologne` ) ) )
+        exp = `*<table*>*From*Hamburg*</tr><tr>*To*Cologne*</table>*` ).
   ENDMETHOD.
 
   METHOD compose.
@@ -41,15 +42,90 @@ ENDCLASS.
 
 CLASS ltcl_compose DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
   PRIVATE SECTION.
+    DATA html TYPE REF TO zabapdoc_cl_adoc_html.
+    METHODS setup.
     METHODS compose FOR TESTING.
+    METHODS line_ends FOR TESTING.
+    METHODS theme FOR TESTING.
+    METHODS attributes_encoded FOR TESTING.
+    METHODS link_needs_https FOR TESTING.
+    METHODS image_needs_plain_cid FOR TESTING.
+    METHODS chart_needs_alt_and_base64 FOR TESTING.
+    METHODS full_page FOR TESTING.
+    METHODS assert_nothing_added.
 ENDCLASS.
+
 CLASS ltcl_compose IMPLEMENTATION.
+  METHOD setup.
+    html = zabapdoc_cl_adoc_html=>create( ).
+  ENDMETHOD.
+
+  METHOD assert_nothing_added.
+    cl_abap_unit_assert=>assert_equals( act = html->render( )
+                                        exp = zabapdoc_cl_adoc_html=>create( )->render( ) ).
+  ENDMETHOD.
+
   METHOD compose.
-    DATA(h) = zabapdoc_cl_adoc_html=>create( ).
-    h->text_lines( |A & B\nC| )->chart( alt = `Net` base64 = `PHN2Zy8+` ).
-    DATA(s) = h->render( ).
-    cl_abap_unit_assert=>assert_char_cp( act = s exp = `*A &amp; B*</p><p>C*data:image/svg+xml;base64,PHN2Zy8+*` ).
-    h->chart( alt = `Reject` base64 = `" bad` ).
-    cl_abap_unit_assert=>assert_equals( act = h->render( ) exp = s ).
+    html->text_lines( |A & B\nC| )->chart( alt = `Net` base64 = `PHN2Zy8+` ).
+    cl_abap_unit_assert=>assert_char_cp( act = html->render( )
+                                         exp = `*A &amp; B*</p><p>C*data:image/svg+xml;base64,PHN2Zy8+*` ).
+  ENDMETHOD.
+
+  METHOD line_ends.
+    " a Windows line end is one line end and leaves nothing in the paragraph
+    html->text_lines( |A\r\nB\nC| ).
+    cl_abap_unit_assert=>assert_char_cp( act = html->render( ) exp = `*><p>A</p><p>B</p><p>C</p></div>` ).
+  ENDMETHOD.
+
+  METHOD theme.
+    cl_abap_unit_assert=>assert_char_cp( act = html->heading( `A` )->render( ) exp = `*color:##963742">A</h2>*` ).
+    cl_abap_unit_assert=>assert_char_cp(
+        act = zabapdoc_cl_adoc_html=>create( `ocean` )->heading( `A` )->render( )
+        exp = `*color:##13566D">A</h2>*` ).
+    cl_abap_unit_assert=>assert_equals(
+        act = zabapdoc_cl_adoc_html=>create( `unknown` )->heading( `A` )->render( )
+        exp = html->render( ) ).
+  ENDMETHOD.
+
+  METHOD attributes_encoded.
+    " no value closes its attribute or its element, and an ampersand is encoded once
+    html->button( text = `<b>Go</b>` href = `https://example.org/?a=1&b="onclick='x'` ).
+    html->image( alt = `"><script>` cid = `a-b_c.d@e1` ).
+    html->chart( alt = `" onerror="x` base64 = `PHN2Zy8+` ).
+    DATA(page) = html->render( ).
+    cl_abap_unit_assert=>assert_char_cp(
+        act = page
+        exp = `*href="https://example.org/?a=1&amp;b=&quot;onclick=&##39;x&##39;">&lt;b&gt;Go&lt;/b&gt;</a>*` ).
+    cl_abap_unit_assert=>assert_char_cp( act = page
+                                         exp = `*alt="&quot;&gt;&lt;script&gt;" src="cid:a-b_c.d@e1">*` ).
+    cl_abap_unit_assert=>assert_char_cp( act = page
+                                         exp = `*alt="&quot; onerror=&quot;x" src="data:image/svg+xml;*` ).
+  ENDMETHOD.
+
+  METHOD link_needs_https.
+    LOOP AT VALUE string_table( ( `` ) ( `https://` ) ( `http://example.org` ) ( `javascript:x` )
+                                ( ` https://example.org` ) ) INTO DATA(href).
+      html = zabapdoc_cl_adoc_html=>create( )->button( text = `A & B` href = href ).
+      cl_abap_unit_assert=>assert_char_cp( act = html->render( ) exp = `*">A &amp; B</div>` msg = href ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD image_needs_plain_cid.
+    html->image( alt = `A` cid = `` )->image( alt = `A` cid = `<logo>` )->image( alt = `A` cid = `x" onerror="y` ).
+    assert_nothing_added( ).
+  ENDMETHOD.
+
+  METHOD chart_needs_alt_and_base64.
+    html->chart( alt = `` base64 = `PHN2Zy8+` )->chart( alt = `A` base64 = `` )->chart( alt = `A` base64 = `" bad` ).
+    html->chart( alt = `A` base64 = repeat( val = `A` occ = 2000001 ) ).
+    assert_nothing_added( ).
+  ENDMETHOD.
+
+  METHOD full_page.
+    html->paragraph( `A` ).
+    DATA(page) = html->render( abap_true ).
+    cl_abap_unit_assert=>assert_char_cp( act = page
+                                         exp = `<!doctype html><html>*<body><div*<p>A</p></div></body></html>` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( page CS html->render( ) ) ).
   ENDMETHOD.
 ENDCLASS.

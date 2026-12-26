@@ -22,4 +22,6 @@ jobs:
       with:
         node-version: '22'
     - run: npm ci
-    - run: npx abaplint .github/abaplint/abap_cloud.jsonc
+    # the SAP objects at the pinned commit, not at the latest one
+    - run: npx adoc-prepare
+    - run: npm run lint:cloud

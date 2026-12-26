@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+Fix: `text_lines` splits a text with Windows line ends (CR LF) without leaving the carriage return in each paragraph. The public methods are described in ABAP Doc, including what `button`, `image` and `chart` do with a value they do not accept.
+
 ## 0.3.0
 
 Compose resolved text and responsive charts without installing additional dependencies.
