@@ -21,7 +21,7 @@ CLASS zabapdoc_cl_adoc_html DEFINITION
         label TYPE string,
         value TYPE string,
       END OF ty_s_row.
-    TYPES ty_t_rows TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+    TYPES ty_t_rows TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
     "! A self-contained fragment for a report or the HTML body of an email.
     CLASS-METHODS report
@@ -33,7 +33,7 @@ CLASS zabapdoc_cl_adoc_html DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    TYPES ty_cells TYPE STANDARD TABLE OF string_table WITH EMPTY KEY.
+    TYPES ty_cells TYPE STANDARD TABLE OF string_table WITH DEFAULT KEY.
     "! Start a message. The themes are wine and ocean, any other name gives wine.
     CLASS-METHODS create
       IMPORTING
@@ -102,7 +102,7 @@ ENDCLASS.
 
 CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
   METHOD create.
-    result = NEW zabapdoc_cl_adoc_html( ).
+    CREATE OBJECT result TYPE zabapdoc_cl_adoc_html.
     IF theme = `ocean`.
       result->accent = `#13566D`.
     ENDIF.
@@ -121,15 +121,18 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD grid.
+    DATA column LIKE LINE OF columns.
+    DATA row LIKE LINE OF cells.
+      DATA cell LIKE LINE OF row.
     body = body && `<table style="width:100%;border-collapse:collapse"><thead><tr>`.
-    LOOP AT columns INTO DATA(column).
+    LOOP AT columns INTO column.
       body = body && `<th scope="col" style="text-align:left;padding:6px;background:#E9F0F3;` && cell_font
           && `;color:#243745">` && encode_lines( column ) && `</th>`.
     ENDLOOP.
     body = body && `</tr></thead><tbody>`.
-    LOOP AT cells INTO DATA(row).
+    LOOP AT cells INTO row.
       body = body && `<tr>`.
-      LOOP AT row INTO DATA(cell).
+      LOOP AT row INTO cell.
         body = body && `<td style="padding:6px;` && cell_font && `;color:#243745">` && encode_lines( cell ) && `</td>`.
       ENDLOOP.
       body = body && `</tr>`.
@@ -184,6 +187,7 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD report.
+      DATA row LIKE LINE OF rows.
     result = `<div style="` && cell_font && `;color:#202936;max-width:640px">`
           && `<h1 style="font-size:24px;color:#963742">` && encode( title ) && `</h1>`.
     IF introduction IS NOT INITIAL.
@@ -191,7 +195,7 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
     ENDIF.
     IF rows IS NOT INITIAL.
       result = result && `<table style="border-collapse:collapse;width:100%">`.
-      LOOP AT rows INTO DATA(row).
+      LOOP AT rows INTO row.
         result = result && `<tr><th scope="row" style="text-align:left;padding:8px;background:#f6f2f2;` && cell_font
               && `;color:#202936">` && encode_lines( row-label ) && `</th><td style="padding:8px;text-align:right;`
               && cell_font && `;color:#202936">` && encode_lines( row-value ) && `</td></tr>`.
@@ -206,8 +210,9 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
 
   METHOD text_lines.
     DATA parts TYPE string_table.
+    DATA part LIKE LINE OF parts.
     SPLIT replace( val = text sub = |\r\n| with = |\n| occ = 0 ) AT |\n| INTO TABLE parts.
-    LOOP AT parts INTO DATA(part).
+    LOOP AT parts INTO part.
       paragraph( part ).
     ENDLOOP.
     result = me.
