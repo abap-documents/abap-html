@@ -4,6 +4,10 @@
 
 Fix: `text_lines` splits a text with Windows line ends (CR LF) without leaving the carriage return in each paragraph. The public methods are described in ABAP Doc, including what `button`, `image` and `chart` do with a value they do not accept.
 
+Fix: a line break in a paragraph, a table cell, or the introduction, a row or the footer of `report` was lost in the browser and in mail. It is a `<br>` now.
+
+Fix the look in Outlook. The cells of `grid` and `report` carry the font and the color themselves, because a table there does not take them from the text around it. A `button` is a table cell with the color of the theme, because Outlook gives a link no padding, and its text is not underlined. Migration: two buttons in a row stand below each other.
+
 ## 0.3.0
 
 Compose resolved text and responsive charts without installing additional dependencies.
