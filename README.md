@@ -14,7 +14,7 @@ DATA(html) = zabapdoc_cl_adoc_html=>report(
     footer = `ACME GmbH` ).
 ```
 
-Pass plain text in each field. The class encodes it once and renders the label and value of each row in order. The introduction, table and footer are optional. Styles are fixed inline. The report method has one layout, the methods below compose others. The caller handles mail delivery.
+Pass plain text in each field. The class encodes it once, keeps its line breaks and renders the label and value of each row in order. The introduction, table and footer are optional. Styles are fixed inline. The report method has one layout, the methods below compose others. The caller handles mail delivery.
 
 ## Checks
 

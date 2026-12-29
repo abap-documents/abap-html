@@ -46,7 +46,7 @@ CLASS zabapdoc_cl_adoc_html DEFINITION
         text          TYPE string
       RETURNING
         VALUE(result) TYPE REF TO zabapdoc_cl_adoc_html.
-    "! Add a paragraph of plain text, or nothing if enabled is abap_false.
+    "! Add a paragraph of plain text, or nothing if enabled is abap_false. A line break in the text stays one.
     METHODS paragraph
       IMPORTING
         text          TYPE string
@@ -85,7 +85,15 @@ CLASS zabapdoc_cl_adoc_html DEFINITION
   PRIVATE SECTION.
     DATA body TYPE string.
     DATA accent TYPE string VALUE `#963742`.
+    "! Repeated in each table cell: a table does not take the font and the color of the text around it in Outlook
+    CONSTANTS cell_font TYPE string VALUE `font:16px/1.5 Arial,sans-serif`.
     CLASS-METHODS encode
+      IMPORTING
+        text          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+    "! As encode, with a line break of the text as &lt;br&gt; - for the content of an element, not for an attribute.
+    CLASS-METHODS encode_lines
       IMPORTING
         text          TYPE string
       RETURNING
@@ -107,7 +115,7 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
 
   METHOD paragraph.
     IF enabled = abap_true.
-      body = body && `<p>` && encode( text ) && `</p>`.
+      body = body && `<p>` && encode_lines( text ) && `</p>`.
     ENDIF.
     result = me.
   ENDMETHOD.
@@ -115,14 +123,14 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
   METHOD grid.
     body = body && `<table style="width:100%;border-collapse:collapse"><thead><tr>`.
     LOOP AT columns INTO DATA(column).
-      body = body && `<th scope="col" style="text-align:left;padding:6px;background:#E9F0F3">` && encode( column )
-          && `</th>`.
+      body = body && `<th scope="col" style="text-align:left;padding:6px;background:#E9F0F3;` && cell_font
+          && `;color:#243745">` && encode_lines( column ) && `</th>`.
     ENDLOOP.
     body = body && `</tr></thead><tbody>`.
     LOOP AT cells INTO DATA(row).
       body = body && `<tr>`.
       LOOP AT row INTO DATA(cell).
-        body = body && `<td style="padding:6px">` && encode( cell ) && `</td>`.
+        body = body && `<td style="padding:6px;` && cell_font && `;color:#243745">` && encode_lines( cell ) && `</td>`.
       ENDLOOP.
       body = body && `</tr>`.
     ENDLOOP.
@@ -133,8 +141,11 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
   METHOD button.
     result = me.
     IF href CP `https://+*`.
-      body = body && `<a style="display:inline-block;padding:10px;color:white;background:` && accent
-            && `" href="` && encode( href ) && `">` && encode( text ) && `</a>`.
+      " Outlook gives a link no padding: there the cell has it, elsewhere the link, which makes all of it clickable
+      body = body && `<table role="presentation" style="border-collapse:separate"><tr><td style="background:` && accent
+            && `;mso-padding-alt:10px"><a style="display:inline-block;padding:10px;` && cell_font
+            && `;color:#ffffff;text-decoration:none" href="` && encode( href ) && `">` && encode( text )
+            && `</a></td></tr></table>`.
     ELSE.
       body = body && encode( text ).
     ENDIF.
@@ -149,7 +160,7 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD render.
-    result = `<div style="max-width:680px;margin:auto;font:16px/1.5 Arial,sans-serif;color:#243745">` && body
+    result = `<div style="max-width:680px;margin:auto;` && cell_font && `;color:#243745">` && body
           && `</div>`.
     IF full = abap_true.
       result = `<!doctype html><html><head><meta charset="utf-8">`
@@ -167,23 +178,28 @@ CLASS zabapdoc_cl_adoc_html IMPLEMENTATION.
     result = replace( val = result sub = `'` with = `&#39;` occ = 0 ).
   ENDMETHOD.
 
+  METHOD encode_lines.
+    result = replace( val = encode( text ) sub = |\r\n| with = |\n| occ = 0 ).
+    result = replace( val = result sub = |\n| with = `<br>` occ = 0 ).
+  ENDMETHOD.
+
   METHOD report.
-    result = `<div style="font:16px/1.5 Arial,sans-serif;color:#202936;max-width:640px">`
+    result = `<div style="` && cell_font && `;color:#202936;max-width:640px">`
           && `<h1 style="font-size:24px;color:#963742">` && encode( title ) && `</h1>`.
     IF introduction IS NOT INITIAL.
-      result = result && `<p>` && encode( introduction ) && `</p>`.
+      result = result && `<p>` && encode_lines( introduction ) && `</p>`.
     ENDIF.
     IF rows IS NOT INITIAL.
       result = result && `<table style="border-collapse:collapse;width:100%">`.
       LOOP AT rows INTO DATA(row).
-        result = result && `<tr><th scope="row" style="text-align:left;padding:8px;background:#f6f2f2">`
-              && encode( row-label ) && `</th><td style="padding:8px;text-align:right">`
-              && encode( row-value ) && `</td></tr>`.
+        result = result && `<tr><th scope="row" style="text-align:left;padding:8px;background:#f6f2f2;` && cell_font
+              && `;color:#202936">` && encode_lines( row-label ) && `</th><td style="padding:8px;text-align:right;`
+              && cell_font && `;color:#202936">` && encode_lines( row-value ) && `</td></tr>`.
       ENDLOOP.
       result = result && `</table>`.
     ENDIF.
     IF footer IS NOT INITIAL.
-      result = result && `<p style="font-size:14px;color:#536273">` && encode( footer ) && `</p>`.
+      result = result && `<p style="font-size:14px;color:#536273">` && encode_lines( footer ) && `</p>`.
     ENDIF.
     result = result && `</div>`.
   ENDMETHOD.

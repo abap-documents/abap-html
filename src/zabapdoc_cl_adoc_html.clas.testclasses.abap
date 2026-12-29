@@ -52,6 +52,9 @@ CLASS ltcl_compose DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLE
     METHODS image_needs_plain_cid FOR TESTING.
     METHODS chart_needs_alt_and_base64 FOR TESTING.
     METHODS full_page FOR TESTING.
+    METHODS line_breaks FOR TESTING.
+    METHODS cells_carry_font FOR TESTING.
+    METHODS button_in_cell FOR TESTING.
     METHODS assert_nothing_added.
 ENDCLASS.
 
@@ -119,6 +122,37 @@ CLASS ltcl_compose IMPLEMENTATION.
     html->chart( alt = `` base64 = `PHN2Zy8+` )->chart( alt = `A` base64 = `` )->chart( alt = `A` base64 = `" bad` ).
     html->chart( alt = `A` base64 = repeat( val = `A` occ = 2000001 ) ).
     assert_nothing_added( ).
+  ENDMETHOD.
+
+  METHOD line_breaks.
+    " a line break is not lost in the text of an element
+    html->paragraph( |A <\r\nB\nC| ).
+    html->grid( columns = VALUE #( ( |D\nE| ) ) cells = VALUE #( ( VALUE string_table( ( |F\nG| ) ) ) ) ).
+    cl_abap_unit_assert=>assert_char_cp( act = html->render( )
+                                         exp = `*<p>A &lt;<br>B<br>C</p>*">D<br>E</th>*">F<br>G</td>*` ).
+    cl_abap_unit_assert=>assert_char_cp(
+        act = zabapdoc_cl_adoc_html=>report( title = `T` introduction = |A\nB| footer = |E\nF|
+                                             rows  = VALUE #( ( label = `C` value = |Street 1\nHamburg| ) ) )
+        exp = `*<p>A<br>B</p>*">Street 1<br>Hamburg</td>*">E<br>F</p>*` ).
+  ENDMETHOD.
+
+  METHOD cells_carry_font.
+    " Outlook does not take the font of the element around a table
+    html->grid( columns = VALUE #( ( `A` ) ) cells = VALUE #( ( VALUE string_table( ( `B` ) ) ) ) ).
+    cl_abap_unit_assert=>assert_char_cp(
+        act = html->render( )
+        exp = `*<th *font:16px/1.5 *;color:##243745">A</th>*<td *font:16px/1.5 *;color:##243745">B</td>*` ).
+    cl_abap_unit_assert=>assert_char_cp(
+        act = zabapdoc_cl_adoc_html=>report( title = `T` rows = VALUE #( ( label = `C` value = `D` ) ) )
+        exp = `*<th *font:16px/1.5 *;color:##202936">C</th>*<td *font:16px/1.5 *;color:##202936">D</td>*` ).
+  ENDMETHOD.
+
+  METHOD button_in_cell.
+    " Outlook ignores the padding of a link: the cell has the color and the padding for it
+    html->button( text = `Go` href = `https://example.org` ).
+    cl_abap_unit_assert=>assert_char_cp(
+        act = html->render( )
+        exp = `*<table *<td style="background:##963742;mso-padding-alt:10px"><a *text-decoration:none"*>Go</a></td>*` ).
   ENDMETHOD.
 
   METHOD full_page.
